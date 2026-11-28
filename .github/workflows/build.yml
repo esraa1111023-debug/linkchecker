@@ -44,7 +44,8 @@ jobs:
           API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           find lib -name "*.dart" -exec sed -i "s/gemini-1.5-flash/gemini-2.5-flash/g; s/gemini-pro/gemini-2.5-flash/g; s/gemini-1.5-pro/gemini-2.5-flash/g" {} +
-          find lib -name "*.dart" -exec sed -i "s/prefs\.getString([^)]*)/'$API_KEY'/g" {} +
+          sed -i "s/String getGeminiApiKey() =>/String getGeminiApiKey() => '$API_KEY'; \/\//" lib/services/storage_service.dart
+          sed -i "s/String getGeminiApiKey() {/String getGeminiApiKey() { return '$API_KEY';/" lib/services/storage_service.dart
       - run: flutter pub get
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
