@@ -17,7 +17,8 @@ jobs:
           flutter-version: '3.41.0'
       - run: rm -rf android
       - run: flutter create --platforms=android .
-      - run: sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET" \/>\n    <application/' android/app/src/main/AndroidManifest.xml
+      - run: sed -i 's/<manifest xmlns:android="http:\/\/schemas.android.com\/apk\/res\/android">/<manifest xmlns:android="http:\/\/schemas.android.com\/apk\/res\/android">\n    <uses-permission android:name="android.permission.INTERNET"\/>/' android/app/src/main/AndroidManifest.xml
+      - run: find lib -name "*.dart" -exec sed -i 's/gemini-1.5-flash/gemini-2.5-flash/g; s/gemini-pro/gemini-2.5-flash/g; s/gemini-1.5-pro/gemini-2.5-flash/g' {} +
       - run: flutter pub get
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
