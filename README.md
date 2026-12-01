@@ -1,9 +1,9 @@
 # SafeLinkAI — Link Checker
 
 Flutter Android app that unshortens a link, follows every redirect, reads the
-final page's title/description, applies local phishing heuristics, and asks
-its own offline rule engine (no API key needed) to predict the page type and rate it
-Arabic and English.
+final page's title/description, and rates it safe / suspicious / dangerous with
+an offline rule engine (no API key needed). If a Gemini key is available, the AI
+refines the result. Arabic and English.
 
 ## Layout
 
