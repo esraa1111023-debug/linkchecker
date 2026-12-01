@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
-import '../models/scan_result.dart';
+import 'models.dart';
 
 class UrlInspectionOutput {
   const UrlInspectionOutput({
@@ -10,14 +10,12 @@ class UrlInspectionOutput {
     required this.finalUrl,
     required this.redirects,
     required this.metadata,
-    required this.baselineStatus,
   });
 
   final String originalUrl;
   final String finalUrl;
   final List<RedirectHop> redirects;
   final UrlMetadata metadata;
-  final SecurityStatus baselineStatus;
 }
 
 class UrlInspectorService {
@@ -98,17 +96,11 @@ class UrlInspectorService {
       html: bodySnippet,
     );
 
-    final baselineStatus = _evaluateBaselineStatus(
-      finalUri: currentUri,
-      hops: hops,
-    );
-
     return UrlInspectionOutput(
       originalUrl: normalized,
       finalUrl: currentUri.toString(),
       redirects: hops,
       metadata: metadata,
-      baselineStatus: baselineStatus,
     );
   }
 
@@ -199,43 +191,5 @@ class UrlInspectorService {
         .replaceAll('&gt;', '>')
         .trim();
     return cleaned.isEmpty ? null : cleaned;
-  }
-
-  SecurityStatus _evaluateBaselineStatus({
-    required Uri finalUri,
-    required List<RedirectHop> hops,
-  }) {
-    final host = finalUri.host.toLowerCase();
-    final full = finalUri.toString().toLowerCase();
-
-    final isIpHost = RegExp(r'^\d{1,3}(\.\d{1,3}){3}$').hasMatch(host);
-    final hasSuspiciousTld = host.endsWith('.tk') ||
-        host.endsWith('.ml') ||
-        host.endsWith('.ga') ||
-        host.endsWith('.cf') ||
-        host.endsWith('.gq') ||
-        host.endsWith('.xyz');
-    final hasPhishingWords = full.contains('verify-account') ||
-        full.contains('login-update') ||
-        full.contains('secure-signin') ||
-        full.contains('wallet-connect');
-
-    // user@host tricks (https://paypal.com@evil.tk) and punycode look-alikes.
-    final hasUserInfo =
-        hops.any((h) => Uri.tryParse(h.url)?.userInfo.isNotEmpty ?? false);
-    final isPunycode = host.split('.').any((p) => p.startsWith('xn--'));
-
-    if (isIpHost || hasPhishingWords || hasUserInfo) {
-      return SecurityStatus.dangerous;
-    }
-
-    if (finalUri.scheme.toLowerCase() != 'https' ||
-        hasSuspiciousTld ||
-        isPunycode ||
-        hops.length > 4) {
-      return SecurityStatus.suspicious;
-    }
-
-    return SecurityStatus.safe;
   }
 }

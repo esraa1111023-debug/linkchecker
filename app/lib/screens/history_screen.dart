@@ -1,7 +1,7 @@
+import 'package:linkcheck_core/linkcheck_core.dart';
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
-import '../models/scan_result.dart';
 import '../widgets/scan_history_tile.dart';
 import 'result_screen.dart';
 

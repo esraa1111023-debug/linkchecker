@@ -9,19 +9,19 @@ class SettingsScreen extends StatefulWidget {
     super.key,
     required this.currentLocale,
     required this.currentThemeMode,
-    required this.geminiApiKey,
+    required this.serverUrl,
     required this.onChangeLocale,
     required this.onChangeThemeMode,
-    required this.onSaveGeminiApiKey,
+    required this.onSaveServerUrl,
     required this.onClearHistory,
   });
 
   final Locale currentLocale;
   final ThemeMode currentThemeMode;
-  final String geminiApiKey;
+  final String serverUrl;
   final Future<void> Function(Locale locale) onChangeLocale;
   final Future<void> Function(ThemeMode mode) onChangeThemeMode;
-  final Future<void> Function(String apiKey) onSaveGeminiApiKey;
+  final Future<void> Function(String url) onSaveServerUrl;
   final Future<void> Function() onClearHistory;
 
   @override
@@ -29,35 +29,34 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  late final TextEditingController _apiKeyController;
-  bool _obscureKey = true;
+  late final TextEditingController _serverController;
 
   @override
   void initState() {
     super.initState();
-    _apiKeyController = TextEditingController(text: widget.geminiApiKey);
+    _serverController = TextEditingController(text: widget.serverUrl);
   }
 
   @override
   void didUpdateWidget(covariant SettingsScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.geminiApiKey != widget.geminiApiKey &&
-        _apiKeyController.text != widget.geminiApiKey) {
-      _apiKeyController.text = widget.geminiApiKey;
+    if (oldWidget.serverUrl != widget.serverUrl &&
+        _serverController.text != widget.serverUrl) {
+      _serverController.text = widget.serverUrl;
     }
   }
 
   @override
   void dispose() {
-    _apiKeyController.dispose();
+    _serverController.dispose();
     super.dispose();
   }
 
-  Future<void> _saveKey(AppLocalizations l10n) async {
-    await widget.onSaveGeminiApiKey(_apiKeyController.text.trim());
+  Future<void> _saveServer(AppLocalizations l10n) async {
+    await widget.onSaveServerUrl(_serverController.text.trim());
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(l10n.text('keySaved'))),
+      SnackBar(content: Text(l10n.text('serverSaved'))),
     );
   }
 
@@ -105,44 +104,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
           padding: const EdgeInsets.all(16),
           children: [
             InfoCard(
-              title: l10n.text('geminiKeyTitle'),
-              icon: Icons.key_rounded,
+              title: l10n.text('serverTitle'),
+              icon: Icons.dns_rounded,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   TextField(
-                    controller: _apiKeyController,
-                    obscureText: _obscureKey,
+                    controller: _serverController,
                     textDirection: TextDirection.ltr,
+                    keyboardType: TextInputType.url,
                     decoration: InputDecoration(
-                      hintText: l10n.text('geminiKeyHint'),
-                      suffixIcon: IconButton(
-                        onPressed: () {
-                          setState(() => _obscureKey = !_obscureKey);
-                        },
-                        icon: Icon(
-                          _obscureKey
-                              ? Icons.visibility_outlined
-                              : Icons.visibility_off_outlined,
-                        ),
-                      ),
+                      hintText: l10n.text('serverHint'),
                     ),
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    l10n.text('geminiKeyHelper'),
+                    l10n.text('serverHelper'),
                     style: const TextStyle(fontSize: 12.5, height: 1.45),
                   ),
                   const SizedBox(height: 12),
                   FilledButton.icon(
-                    onPressed: () => _saveKey(l10n),
+                    onPressed: () => _saveServer(l10n),
                     style: FilledButton.styleFrom(
                       backgroundColor: AppColors.secondary,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 12),
                     ),
                     icon: const Icon(Icons.save_rounded),
-                    label: Text(l10n.text('saveKey')),
+                    label: Text(l10n.text('saveServer')),
                   ),
                 ],
               ),

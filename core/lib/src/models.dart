@@ -76,8 +76,8 @@ class UrlMetadata {
       );
 }
 
-class AiAnalysis {
-  const AiAnalysis({
+class LinkAnalysis {
+  const LinkAnalysis({
     required this.expectedPageType,
     required this.expectedOwner,
     required this.expectedBehavior,
@@ -102,13 +102,13 @@ class AiAnalysis {
         'recommendedStatus': recommendedStatus.name,
       };
 
-  factory AiAnalysis.fromJson(Map<String, dynamic> json) {
+  factory LinkAnalysis.fromJson(Map<String, dynamic> json) {
     final rawBullets = json['securityBullets'];
     final bullets = rawBullets is List
         ? rawBullets.map((e) => e.toString()).toList()
         : <String>[];
 
-    return AiAnalysis(
+    return LinkAnalysis(
       expectedPageType: json['expectedPageType'] as String? ?? '',
       expectedOwner: json['expectedOwner'] as String? ?? '',
       expectedBehavior: json['expectedBehavior'] as String? ?? '',
@@ -129,8 +129,8 @@ class ScanResult {
     required this.status,
     required this.redirects,
     required this.metadata,
-    this.aiAnalysis,
-    this.aiError,
+    this.analysis,
+    this.analysisError,
   });
 
   final String id;
@@ -140,8 +140,8 @@ class ScanResult {
   final SecurityStatus status;
   final List<RedirectHop> redirects;
   final UrlMetadata metadata;
-  final AiAnalysis? aiAnalysis;
-  final String? aiError;
+  final LinkAnalysis? analysis;
+  final String? analysisError;
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -151,8 +151,8 @@ class ScanResult {
         'status': status.name,
         'redirects': redirects.map((r) => r.toJson()).toList(),
         'metadata': metadata.toJson(),
-        'aiAnalysis': aiAnalysis?.toJson(),
-        'aiError': aiError,
+        'analysis': analysis?.toJson(),
+        'analysisError': analysisError,
       };
 
   factory ScanResult.fromJson(Map<String, dynamic> json) {
@@ -169,9 +169,9 @@ class ScanResult {
         ? UrlMetadata.fromJson(rawMeta)
         : const UrlMetadata(domain: '', isHttps: false);
 
-    final rawAi = json['aiAnalysis'];
-    final aiAnalysis =
-        rawAi is Map<String, dynamic> ? AiAnalysis.fromJson(rawAi) : null;
+    final rawAi = json['analysis'];
+    final analysis =
+        rawAi is Map<String, dynamic> ? LinkAnalysis.fromJson(rawAi) : null;
 
     return ScanResult(
       id: json['id'] as String? ?? '',
@@ -182,8 +182,8 @@ class ScanResult {
       status: SecurityStatus.fromString(json['status'] as String?),
       redirects: redirects,
       metadata: metadata,
-      aiAnalysis: aiAnalysis,
-      aiError: json['aiError'] as String?,
+      analysis: analysis,
+      analysisError: json['analysisError'] as String?,
     );
   }
 

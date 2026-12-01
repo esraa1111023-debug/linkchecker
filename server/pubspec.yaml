@@ -1,0 +1,16 @@
+name: linkcheck_server
+description: Test server that expands short links and checks them before they are opened. No AI, no API keys.
+publish_to: 'none'
+version: 1.0.0
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  linkcheck_core:
+    path: ../core
+  shelf: ^1.4.0
+
+dev_dependencies:
+  test: ^1.25.0
+  http: ^1.3.0

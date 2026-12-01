@@ -1,7 +1,7 @@
+import 'package:linkcheck_core/linkcheck_core.dart';
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
-import '../models/scan_result.dart';
 import '../theme/app_theme.dart';
 
 class StatusVisuals {

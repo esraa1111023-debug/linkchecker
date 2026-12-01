@@ -1,12 +1,11 @@
+import 'package:linkcheck_core/linkcheck_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'l10n/app_localizations.dart';
-import 'models/scan_result.dart';
 import 'screens/history_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/settings_screen.dart';
-import 'services/gemini_ai_service.dart';
 import 'services/storage_service.dart';
 import 'theme/app_theme.dart';
 
@@ -31,7 +30,7 @@ class UrlUnshortenerApp extends StatefulWidget {
 class _UrlUnshortenerAppState extends State<UrlUnshortenerApp> {
   late Locale _locale;
   late ThemeMode _themeMode;
-  late String _geminiApiKey;
+  late String _serverUrl;
   late List<ScanResult> _history;
   int _selectedIndex = 0;
 
@@ -40,7 +39,7 @@ class _UrlUnshortenerAppState extends State<UrlUnshortenerApp> {
     super.initState();
     _locale = widget.storage.getLocale();
     _themeMode = widget.storage.getThemeMode();
-    _geminiApiKey = widget.storage.getGeminiApiKey();
+    _serverUrl = widget.storage.getServerUrl();
     _history = widget.storage.getHistory();
   }
 
@@ -66,9 +65,9 @@ class _UrlUnshortenerAppState extends State<UrlUnshortenerApp> {
     await _setThemeMode(next);
   }
 
-  Future<void> _saveGeminiApiKey(String key) async {
-    await widget.storage.saveGeminiApiKey(key);
-    setState(() => _geminiApiKey = key);
+  Future<void> _saveServerUrl(String url) async {
+    await widget.storage.saveServerUrl(url);
+    setState(() => _serverUrl = url);
   }
 
   Future<void> _addScanResult(ScanResult result) async {
@@ -103,9 +102,7 @@ class _UrlUnshortenerAppState extends State<UrlUnshortenerApp> {
           final pages = [
             HomeScreen(
               recentScans: _history,
-              geminiApiKey: _geminiApiKey.isNotEmpty
-                  ? _geminiApiKey
-                  : builtInGeminiApiKey,
+              serverUrl: _serverUrl,
               onScanCompleted: _addScanResult,
               onToggleLanguage: _toggleLocale,
               onToggleTheme: _toggleThemeMode,
@@ -118,10 +115,10 @@ class _UrlUnshortenerAppState extends State<UrlUnshortenerApp> {
             SettingsScreen(
               currentLocale: _locale,
               currentThemeMode: _themeMode,
-              geminiApiKey: _geminiApiKey,
+              serverUrl: _serverUrl,
               onChangeLocale: _setLocale,
               onChangeThemeMode: _setThemeMode,
-              onSaveGeminiApiKey: _saveGeminiApiKey,
+              onSaveServerUrl: _saveServerUrl,
               onClearHistory: _clearHistory,
             ),
           ];

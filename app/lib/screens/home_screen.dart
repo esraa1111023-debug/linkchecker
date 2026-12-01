@@ -1,11 +1,9 @@
+import 'package:linkcheck_core/linkcheck_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../l10n/app_localizations.dart';
-import '../models/scan_result.dart';
-import '../services/gemini_ai_service.dart';
-import '../services/local_analyzer.dart';
-import '../services/url_inspector_service.dart';
+import '../services/server_client.dart';
 import '../theme/app_theme.dart';
 import '../widgets/scan_history_tile.dart';
 import 'result_screen.dart';
@@ -14,23 +12,23 @@ class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
     required this.recentScans,
-    required this.geminiApiKey,
+    required this.serverUrl,
     required this.onScanCompleted,
     required this.onToggleLanguage,
     required this.onToggleTheme,
     required this.onOpenHistoryTab,
-    this.inspectorService,
-    this.geminiService,
+    this.scanner,
+    this.serverClient,
   });
 
   final List<ScanResult> recentScans;
-  final String geminiApiKey;
+  final String serverUrl;
   final Future<void> Function(ScanResult result) onScanCompleted;
   final VoidCallback onToggleLanguage;
   final VoidCallback onToggleTheme;
   final VoidCallback onOpenHistoryTab;
-  final UrlInspectorService? inspectorService;
-  final GeminiAiService? geminiService;
+  final LinkScanner? scanner;
+  final ServerClient? serverClient;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -40,10 +38,8 @@ class _HomeScreenState extends State<HomeScreen> {
   final _formKey = GlobalKey<FormState>();
   final _urlController = TextEditingController();
 
-  late final UrlInspectorService _inspector =
-      widget.inspectorService ?? UrlInspectorService();
-  late final GeminiAiService _gemini =
-      widget.geminiService ?? GeminiAiService();
+  late final LinkScanner _scanner = widget.scanner ?? LinkScanner();
+  late final ServerClient _server = widget.serverClient ?? ServerClient();
 
   bool _isScanning = false;
 
@@ -58,8 +54,12 @@ class _HomeScreenState extends State<HomeScreen> {
     if (trimmed.isEmpty) {
       return l10n.text('emptyUrlError');
     }
-    final uri = Uri.tryParse(trimmed);
+    // "bit.ly/abc" is fine: the inspector adds https:// itself.
+    final uri = Uri.tryParse(
+      trimmed.contains('://') ? trimmed : 'https://$trimmed',
+    );
     if (uri == null ||
+        !uri.host.contains('.') ||
         !uri.hasScheme ||
         !uri.hasAuthority ||
         (uri.scheme != 'http' && uri.scheme != 'https')) {
@@ -90,61 +90,13 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => _isScanning = true);
 
     try {
-      final inspection = await _inspector.inspect(_urlController.text.trim());
-
-      // Offline analysis always runs: works with no key and no AI.
-      AiAnalysis aiAnalysis = const LocalAnalyzer().analyze(
-        languageCode: l10n.locale.languageCode,
-        originalUrl: inspection.originalUrl,
-        finalUrl: inspection.finalUrl,
-        redirects: inspection.redirects,
-        metadata: inspection.metadata,
-      );
-      String? aiError;
-
-      // Gemini, when a key exists, refines it. Never lowers the offline rating.
-      if (widget.geminiApiKey.trim().isNotEmpty) {
-        try {
-          final g = await _gemini.analyzeUrl(
-            apiKey: widget.geminiApiKey,
-            languageCode: l10n.locale.languageCode,
-            originalUrl: inspection.originalUrl,
-            finalUrl: inspection.finalUrl,
-            redirects: inspection.redirects,
-            metadata: inspection.metadata,
-          );
-          final worst =
-              g.recommendedStatus.index >= aiAnalysis.recommendedStatus.index
-                  ? g.recommendedStatus
-                  : aiAnalysis.recommendedStatus;
-          aiAnalysis = AiAnalysis(
-            expectedPageType: g.expectedPageType,
-            expectedOwner: g.expectedOwner,
-            expectedBehavior: g.expectedBehavior,
-            securitySummary: g.securitySummary,
-            securityBullets: {
-              ...aiAnalysis.securityBullets,
-              ...g.securityBullets,
-            }.toList(),
-            recommendedStatus: worst,
-          );
-        } catch (_) {
-          // Keep the offline result.
-        }
-      }
-      final finalStatus = aiAnalysis.recommendedStatus;
-
-      final result = ScanResult(
-        id: DateTime.now().microsecondsSinceEpoch.toString(),
-        originalUrl: inspection.originalUrl,
-        finalUrl: inspection.finalUrl,
-        scannedAt: DateTime.now(),
-        status: finalStatus,
-        redirects: inspection.redirects,
-        metadata: inspection.metadata,
-        aiAnalysis: aiAnalysis,
-        aiError: aiError,
-      );
+      final link = _urlController.text.trim();
+      final lang = l10n.locale.languageCode;
+      // With a test server set, the server expands the link and the phone
+      // never touches it. Without one, the same checks run on the phone.
+      final result = widget.serverUrl.isNotEmpty
+          ? await _server.check(widget.serverUrl, link, languageCode: lang)
+          : await _scanner.scan(link, languageCode: lang);
 
       await widget.onScanCompleted(result);
       if (!mounted) return;

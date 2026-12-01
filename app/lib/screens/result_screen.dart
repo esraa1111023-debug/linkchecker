@@ -1,10 +1,10 @@
+import 'package:linkcheck_core/linkcheck_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/app_localizations.dart';
-import '../models/scan_result.dart';
 import '../theme/app_theme.dart';
 import '../widgets/info_card.dart';
 import '../widgets/status_badge.dart';
@@ -50,14 +50,14 @@ class ResultScreen extends StatelessWidget {
       ..writeln('${l10n.text('finalUrlTitle')}: ${result.finalUrl}')
       ..writeln('${l10n.text('domainLabel')}: ${result.metadata.domain}');
 
-    if (result.aiAnalysis != null) {
-      final ai = result.aiAnalysis!;
+    if (result.analysis != null) {
+      final info = result.analysis!;
       buffer
         ..writeln('')
-        ..writeln('${l10n.text('expectedPageType')}: ${ai.expectedPageType}')
-        ..writeln('${l10n.text('expectedOwner')}: ${ai.expectedOwner}')
-        ..writeln('${l10n.text('expectedBehavior')}: ${ai.expectedBehavior}')
-        ..writeln('${l10n.text('aiInsightsTitle')}: ${ai.securitySummary}');
+        ..writeln('${l10n.text('expectedPageType')}: ${info.expectedPageType}')
+        ..writeln('${l10n.text('expectedOwner')}: ${info.expectedOwner}')
+        ..writeln('${l10n.text('expectedBehavior')}: ${info.expectedBehavior}')
+        ..writeln('${l10n.text('securityTitle')}: ${info.securitySummary}');
     }
 
     await Share.share(buffer.toString());
@@ -67,7 +67,7 @@ class ResultScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final visuals = StatusVisuals.of(result.status, l10n);
-    final ai = result.aiAnalysis;
+    final info = result.analysis;
 
     return Scaffold(
       appBar: AppBar(
@@ -89,11 +89,11 @@ class ResultScreen extends StatelessWidget {
           children: [
             _buildStatusHeaderCard(context, visuals),
             const SizedBox(height: 14),
-            _buildExpectedPageCard(context, l10n, ai),
+            _buildExpectedPageCard(context, l10n, info),
             const SizedBox(height: 14),
             _buildFinalUrlCard(context, l10n),
             const SizedBox(height: 14),
-            _buildAiInsightsCard(context, l10n, ai, visuals.color),
+            _buildSecurityCard(context, l10n, info, visuals.color),
             const SizedBox(height: 14),
             _buildRedirectChainCard(context, l10n),
             const SizedBox(height: 14),
@@ -152,17 +152,15 @@ class ResultScreen extends StatelessWidget {
   Widget _buildExpectedPageCard(
     BuildContext context,
     AppLocalizations l10n,
-    AiAnalysis? ai,
+    LinkAnalysis? info,
   ) {
     return InfoCard(
       title: l10n.text('expectedPageTitle'),
       icon: Icons.auto_awesome_rounded,
       accentColor: AppColors.secondary,
-      child: ai == null
+      child: info == null
           ? Text(
-              result.aiError == 'missing_key'
-                  ? l10n.text('aiNoKeyNote')
-                  : l10n.text('aiFallbackNote'),
+              l10n.text('noAnalysisNote'),
               style: const TextStyle(height: 1.5),
             )
           : Column(
@@ -170,18 +168,18 @@ class ResultScreen extends StatelessWidget {
               children: [
                 _KeyValueBlock(
                   label: l10n.text('expectedPageType'),
-                  value: ai.expectedPageType,
+                  value: info.expectedPageType,
                   highlight: true,
                 ),
                 const SizedBox(height: 10),
                 _KeyValueBlock(
                   label: l10n.text('expectedOwner'),
-                  value: ai.expectedOwner,
+                  value: info.expectedOwner,
                 ),
                 const SizedBox(height: 10),
                 _KeyValueBlock(
                   label: l10n.text('expectedBehavior'),
-                  value: ai.expectedBehavior,
+                  value: info.expectedBehavior,
                 ),
               ],
             ),
@@ -238,33 +236,31 @@ class ResultScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildAiInsightsCard(
+  Widget _buildSecurityCard(
     BuildContext context,
     AppLocalizations l10n,
-    AiAnalysis? ai,
+    LinkAnalysis? info,
     Color statusColor,
   ) {
     return InfoCard(
-      title: l10n.text('aiInsightsTitle'),
+      title: l10n.text('securityTitle'),
       icon: Icons.security_rounded,
       accentColor: statusColor,
-      child: ai == null
+      child: info == null
           ? Text(
-              result.aiError == 'missing_key'
-                  ? l10n.text('aiNoKeyNote')
-                  : l10n.text('aiFallbackNote'),
+              l10n.text('noAnalysisNote'),
               style: const TextStyle(height: 1.5),
             )
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  ai.securitySummary,
+                  info.securitySummary,
                   style: const TextStyle(fontSize: 14, height: 1.55),
                 ),
-                if (ai.securityBullets.isNotEmpty) ...[
+                if (info.securityBullets.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  ...ai.securityBullets.map(
+                  ...info.securityBullets.map(
                     (bullet) => Padding(
                       padding: const EdgeInsets.only(bottom: 6),
                       child: Row(

@@ -1,4 +1,4 @@
-name: Build SafeLinkAI APK
+name: Build and test
 on:
   push:
   workflow_dispatch:
@@ -7,12 +7,12 @@ concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: write   # to publish the APK as a GitHub Release
+
 jobs:
   build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: app
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -24,21 +24,35 @@ jobs:
         with:
           flutter-version: '3.41.4'
           cache: true
-      - run: flutter pub get
-      - run: dart run flutter_launcher_icons
-      - run: flutter analyze --no-fatal-infos
-      - run: flutter test
-      - name: Build release APK (Gemini key comes from the GEMINI_API_KEY repo secret)
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY || secrets.GMINI_API_KEY }}
-        run: |
-          if [ -z "$GEMINI_API_KEY" ]; then
-            echo "::warning::GEMINI_API_KEY secret is not set; the APK will need a key entered in Settings."
-          fi
-          flutter build apk --release --split-per-abi \
-            --obfuscate --split-debug-info=build/symbols \
-            --dart-define=GEMINI_API_KEY="$GEMINI_API_KEY"
+
+      - name: Test core (rules, feed lookup)
+        working-directory: core
+        run: dart pub get && dart analyze && dart test
+
+      - name: Test server
+        working-directory: server
+        run: dart pub get && dart analyze && dart test
+
+      - name: Test app
+        working-directory: app
+        run: flutter pub get && flutter analyze && flutter test
+
+      - name: Build APK (no API keys, no secrets)
+        working-directory: app
+        run: flutter build apk --release
+
       - uses: actions/upload-artifact@v4
         with:
-          name: SafeLinkAI-release
-          path: app/build/app/outputs/flutter-apk/*-release.apk
+          name: SafeLinkAI-apk
+          path: app/build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Publish as the "latest" release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/app/outputs/flutter-apk/app-release.apk SafeLinkAI.apk
+          gh release delete latest --yes --cleanup-tag 2>/dev/null || true
+          gh release create latest SafeLinkAI.apk \
+            --title "SafeLinkAI (latest build)" \
+            --notes "Built from ${GITHUB_SHA::7}. Install SafeLinkAI.apk on any Android phone."

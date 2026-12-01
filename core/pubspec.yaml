@@ -1,0 +1,13 @@
+name: linkcheck_core
+description: Link expansion, redirect inspection and offline phishing rules. Pure Dart, shared by the app and the test server.
+publish_to: 'none'
+version: 1.0.0
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  http: ^1.3.0
+
+dev_dependencies:
+  test: ^1.25.0

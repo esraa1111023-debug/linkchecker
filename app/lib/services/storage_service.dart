@@ -1,7 +1,6 @@
+import 'package:linkcheck_core/linkcheck_core.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-import '../models/scan_result.dart';
 
 class StorageService {
   StorageService(this._prefs);
@@ -10,7 +9,7 @@ class StorageService {
 
   static const _languageKey = 'app_language_code';
   static const _themeKey = 'app_theme_mode';
-  static const _geminiApiKey = 'gemini_api_key';
+  static const _serverUrlKey = 'server_url';
   static const _historyKey = 'scan_history_v1';
   static const int maxHistoryItems = 100;
 
@@ -40,12 +39,14 @@ class StorageService {
         _themeKey, mode == ThemeMode.dark ? 'dark' : 'light');
   }
 
-  String getGeminiApiKey() {
-    return _prefs.getString(_geminiApiKey)?.trim() ?? '';
+  /// Test server address, e.g. http://192.168.1.10:8080. Empty = check on
+  /// the phone itself.
+  String getServerUrl() {
+    return _prefs.getString(_serverUrlKey)?.trim() ?? '';
   }
 
-  Future<void> saveGeminiApiKey(String apiKey) async {
-    await _prefs.setString(_geminiApiKey, apiKey.trim());
+  Future<void> saveServerUrl(String url) async {
+    await _prefs.setString(_serverUrlKey, url.trim());
   }
 
   List<ScanResult> getHistory() {

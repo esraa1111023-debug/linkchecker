@@ -1,6 +1,6 @@
+import 'package:linkcheck_core/linkcheck_core.dart';
 import 'package:flutter/material.dart';
 
-import '../models/scan_result.dart';
 import 'status_badge.dart';
 
 class ScanHistoryTile extends StatelessWidget {

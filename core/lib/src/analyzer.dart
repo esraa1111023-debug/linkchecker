@@ -1,8 +1,8 @@
-import '../models/scan_result.dart';
+import 'models.dart';
+import 'phish_feed.dart';
 
-/// Offline, rule-based link analysis. No API key, no network beyond the
-/// redirect inspection already done. Produces the same [AiAnalysis] shape the
-/// Gemini service returns, so the UI is identical either way.
+/// Offline, rule-based link analysis. No AI model and no API key: every
+/// verdict comes from the fixed rules below, so each reason can be explained.
 class LocalAnalyzer {
   const LocalAnalyzer();
 
@@ -156,12 +156,13 @@ class LocalAnalyzer {
   };
   static const Set<String> _archiveExt = {'zip', 'rar', '7z', 'tar', 'gz'};
 
-  AiAnalysis analyze({
+  LinkAnalysis analyze({
     required String languageCode,
     required String originalUrl,
     required String finalUrl,
     required List<RedirectHop> redirects,
     required UrlMetadata metadata,
+    FeedMatch feedMatch = FeedMatch.none,
   }) {
     final ar = languageCode == 'ar';
     String t(String en, String a) => ar ? a : en;
@@ -178,6 +179,15 @@ class LocalAnalyzer {
     void flag(int pts, String en, String a) {
       score += pts;
       reasons.add(t(en, a));
+    }
+
+    // --- Known phishing (OpenPhish feed) ---
+    if (feedMatch == FeedMatch.exact) {
+      flag(100, 'Listed as a live phishing page in the OpenPhish feed.',
+          'مُدرج كصفحة تصيّد نشطة في قائمة OpenPhish.');
+    } else if (feedMatch == FeedMatch.host) {
+      flag(35, 'This site hosts other pages reported for phishing (OpenPhish).',
+          'هذا الموقع يستضيف صفحات أخرى مُبلّغ عنها كتصيّد (OpenPhish).');
     }
 
     // --- Host checks ---
@@ -216,9 +226,14 @@ class LocalAnalyzer {
     }
 
     // --- Brand impersonation ---
+    // A user's subdomain on a free host (paypal-login.github.io) is not
+    // owned by the hosting brand.
+    final isUserSite = onFreeHost && !_freeHosts.contains(host);
     String? brandOwner;
+    var impersonates = false;
     for (final e in _brands.entries) {
-      final legit = e.value.any((d) => reg == d || host.endsWith('.$d'));
+      final legit =
+          !isUserSite && e.value.any((d) => reg == d || host.endsWith('.$d'));
       if (legit) {
         brandOwner ??= e.key;
         continue;
@@ -231,6 +246,7 @@ class LocalAnalyzer {
             45,
             'Pretends to be ${_cap(e.key)} but is not on its official domain.',
             'ينتحل اسم ${_cap(e.key)} لكنه ليس على نطاقه الرسمي.');
+        impersonates = true;
         break;
       }
     }
@@ -286,9 +302,11 @@ class LocalAnalyzer {
           'الوجهة أعادت خطأ (${redirects.last.statusCode}).');
     }
 
-    // Title mentions a brand that the domain doesn't belong to.
+    // Title mentions a brand that the domain doesn't belong to. Skipped on
+    // error pages (a host's own 404 page names the host, e.g. GitHub).
     final title = (metadata.title ?? '').toLowerCase();
-    if (brandOwner == null) {
+    final pageLoaded = redirects.isEmpty || redirects.last.statusCode < 400;
+    if (brandOwner == null && !impersonates && pageLoaded) {
       for (final b in _brands.keys) {
         if (title.contains(b) && !reasons.any((r) => r.contains(_cap(b)))) {
           flag(
@@ -300,7 +318,8 @@ class LocalAnalyzer {
       }
     }
 
-    if (brandOwner != null) score = (score - 25).clamp(0, 100);
+    if (brandOwner != null) score -= 25;
+    score = score.clamp(0, 100);
 
     final status = score >= 45
         ? SecurityStatus.dangerous
@@ -321,7 +340,7 @@ class LocalAnalyzer {
 
     final page = _predictPage(uri, host, ext, metadata, t);
 
-    return AiAnalysis(
+    return LinkAnalysis(
       expectedPageType: page.$1,
       expectedOwner: brandOwner != null ? _cap(brandOwner) : reg,
       expectedBehavior: page.$2,
