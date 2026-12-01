@@ -30,7 +30,7 @@ jobs:
       - run: flutter test
       - name: Build release APK (Gemini key comes from the GEMINI_API_KEY repo secret)
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY || secrets.GMINI_API_KEY }}
         run: |
           if [ -z "$GEMINI_API_KEY" ]; then
             echo "::warning::GEMINI_API_KEY secret is not set; the APK will need a key entered in Settings."
