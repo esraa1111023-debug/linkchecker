@@ -2,7 +2,7 @@
 
 Flutter Android app that unshortens a link, follows every redirect, reads the
 final page's title/description, applies local phishing heuristics, and asks
-Gemini to predict the page type and rate it safe / suspicious / dangerous.
+its own offline rule engine (no API key needed) to predict the page type and rate it
 Arabic and English.
 
 ## Layout
