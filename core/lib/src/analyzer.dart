@@ -478,7 +478,12 @@ class LocalAnalyzer {
   /// eTLD+1, with common two-part suffixes (co.uk, com.iq, edu.iq ...).
   static String _registrable(String host) {
     final parts = host.toLowerCase().split('.');
-    if (parts.length <= 2) return host.toLowerCase();
+    // An IP address has no registrable domain: keep it whole.
+    if (parts.length <= 2 ||
+        host.contains(':') ||
+        RegExp(r'^\d{1,3}(\.\d{1,3}){3}$').hasMatch(host)) {
+      return host.toLowerCase();
+    }
     final sld = parts[parts.length - 2];
     final twoPart = sld.length <= 3 &&
         const {'co', 'com', 'net', 'org', 'edu', 'gov', 'ac'}.contains(sld);

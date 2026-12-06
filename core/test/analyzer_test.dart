@@ -77,4 +77,8 @@ void main() {
   test('odd but not proven is suspicious', () {
     expect(rate('http://example.com/'), SecurityStatus.suspicious);
   });
+
+  test('an IP address is shown whole as the owner, not cut to "1.1"', () {
+    expect(analyze('http://192.168.1.1/admin').expectedOwner, '192.168.1.1');
+  });
 }
