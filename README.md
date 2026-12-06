@@ -1,4 +1,4 @@
-# SafeLinkAI — Short Link Checker
+# SafeLink (مدقق الروابط) — Short Link Checker
 
 **مدقق الروابط المختصرة، توسيع الرابط عبر خادم تجريبي وعرض وجهته قبل فتحه.**
 
@@ -16,7 +16,7 @@ configured to build or run it.
 
 ### 1. Install the app
 
-Download **`SafeLinkAI.apk`** from the repository's
+Download **`SafeLink.apk`** from the repository's
 [Releases → latest](../../releases/tag/latest) page and install it on any Android
 phone (allow "install from unknown sources" when asked).
 
@@ -99,6 +99,7 @@ points off.
 | Exact URL is in the OpenPhish phishing feed | 100 | a live phishing page |
 | Brand name or typo of it on a non-official domain | 45 | `paypa1.com`, `paypal-secure.xyz` |
 | Raw IP address instead of a domain | 40 | `http://192.168.1.5/login` |
+| Points to a private / internal address (not opened) | 30 | `http://127.0.0.1/`, `http://169.254.169.254/` |
 | Real host hidden with `user@host` | 40 | `https://google.com@evil.example` |
 | Downloads an executable / installer | 35 | `.apk .exe .msi .bat .js .jar …` |
 | Same host as other reported phishing pages | 35 | |
@@ -115,6 +116,7 @@ points off.
 | Many subdomains | 10 | `a.b.c.d.example.com` |
 | Auto-generated looking domain | 8 | `my-secure-login-123.com` |
 | Very long URL | 5 | > 150 characters |
+| Link could not be opened | 10 | site down, domain deleted, blocked |
 | Destination returns an error | 5 | 404, 500 |
 
 Typos are found with edit distance (Levenshtein ≤ 1–2) and digit swaps
@@ -124,6 +126,19 @@ The app also predicts the **type of page** (login, payment, file download,
 video, form, product, social post, article, home page) from the URL path,
 content type and page title.
 
+### Safety of the checker itself
+
+- **No SSRF:** before every hop the host is resolved, and if it is a loopback,
+  private, link-local or other non-public address (`127.0.0.1`, `localhost`,
+  `10.x`, `192.168.x`, `169.254.169.254`, `::1`, …) it is **not opened**. So
+  nobody can use the test server to reach services on its own network.
+- **Dead links still get a verdict:** if a site is down or its domain no longer
+  exists, the chain stops there and the rules judge the address itself.
+- Only `http://` and `https://` links are accepted; redirects to other schemes
+  are not followed.
+- At most 10 redirects, 10 s per request, and only the first 64 KB of a page is
+  read.
+
 ### Limits
 
 - Rules catch the common tricks; a brand-new phishing site on an ordinary-looking
@@ -132,6 +147,10 @@ content type and page title.
   block and rates what it can see.
 - OpenPhish's free feed covers recent, active phishing only, and is refreshed
   every 6 hours by the app/server.
+- Redirects done with JavaScript or `<meta refresh>` are not followed; only
+  HTTP redirects (301/302/303/307/308).
+- The private-address check resolves the name, then connects; a DNS server
+  that answers differently the second time (DNS rebinding) is not handled.
 
 ---
 
@@ -143,7 +162,7 @@ core/      Pure Dart package: redirect inspector, phishing feed, rules, models
   lib/src/phish_feed.dart  OpenPhish feed download + lookup
   lib/src/analyzer.dart    the detection rules above
   lib/src/scanner.dart     runs all of the above for one link
-  test/                    rule tests
+  test/                    rule, SSRF and dead-link tests
 server/    Test server (Dart + shelf), uses core/
   bin/server.dart          HTTP API + test web page
   Dockerfile

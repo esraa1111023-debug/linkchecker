@@ -43,7 +43,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: SafeLinkAI-apk
+          name: SafeLink-apk
           path: app/build/app/outputs/flutter-apk/app-release.apk
 
       - name: Publish as the "latest" release
@@ -51,8 +51,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/app/outputs/flutter-apk/app-release.apk SafeLinkAI.apk
+          cp app/build/app/outputs/flutter-apk/app-release.apk SafeLink.apk
           gh release delete latest --yes --cleanup-tag 2>/dev/null || true
-          gh release create latest SafeLinkAI.apk \
-            --title "SafeLinkAI (latest build)" \
-            --notes "Built from ${GITHUB_SHA::7}. Install SafeLinkAI.apk on any Android phone."
+          gh release create latest SafeLink.apk \
+            --title "SafeLink (latest build)" \
+            --notes "Built from ${GITHUB_SHA::7}. Install SafeLink.apk on any Android phone."

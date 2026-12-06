@@ -302,10 +302,24 @@ class LocalAnalyzer {
           'الوجهة أعادت خطأ (${redirects.last.statusCode}).');
     }
 
+    final failure = redirects.isEmpty ? null : redirects.last.failure;
+    if (failure == RedirectHop.failurePrivate) {
+      flag(
+          30,
+          'Points to a private or internal network address, so it was not opened.',
+          'يشير إلى عنوان داخلي أو شبكة خاصة، لذلك لم يُفتح.');
+    } else if (failure == RedirectHop.failureUnreachable) {
+      flag(
+          10,
+          'The link could not be opened (site down, blocked, or the domain does not exist). Phishing pages are often taken down quickly.',
+          'تعذّر فتح الرابط (الموقع متوقف أو محجوب أو النطاق غير موجود). صفحات التصيّد تُحذف غالبًا بسرعة.');
+    }
+
     // Title mentions a brand that the domain doesn't belong to. Skipped on
     // error pages (a host's own 404 page names the host, e.g. GitHub).
     final title = (metadata.title ?? '').toLowerCase();
-    final pageLoaded = redirects.isEmpty || redirects.last.statusCode < 400;
+    final pageLoaded = failure == null &&
+        (redirects.isEmpty || redirects.last.statusCode < 400);
     if (brandOwner == null && !impersonates && pageLoaded) {
       for (final b in _brands.keys) {
         if (title.contains(b) && !reasons.any((r) => r.contains(_cap(b)))) {

@@ -57,6 +57,8 @@ Handler buildHandler(LinkScanner scanner) {
         try {
           final result = await scanner.scan(url, languageCode: lang);
           return _json(result.toJson());
+        } on FormatException catch (e) {
+          return _json({'error': e.message}, status: 400);
         } catch (e) {
           return _json({'error': 'could not reach the link: $e'}, status: 502);
         }

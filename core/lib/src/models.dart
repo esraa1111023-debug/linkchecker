@@ -25,22 +25,31 @@ class RedirectHop {
     required this.url,
     required this.statusCode,
     required this.domain,
+    this.failure,
   });
+
+  /// Why this hop was not opened: [failurePrivate] or [failureUnreachable].
+  /// Null when the request got an HTTP answer.
+  static const String failurePrivate = 'private';
+  static const String failureUnreachable = 'unreachable';
 
   final String url;
   final int statusCode;
   final String domain;
+  final String? failure;
 
   Map<String, dynamic> toJson() => {
         'url': url,
         'statusCode': statusCode,
         'domain': domain,
+        if (failure != null) 'failure': failure,
       };
 
   factory RedirectHop.fromJson(Map<String, dynamic> json) => RedirectHop(
         url: json['url'] as String? ?? '',
         statusCode: json['statusCode'] as int? ?? 0,
         domain: json['domain'] as String? ?? '',
+        failure: json['failure'] as String?,
       );
 }
 

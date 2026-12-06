@@ -326,7 +326,9 @@ class ResultScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'HTTP ${hop.statusCode} • ${hop.domain}',
+                        hop.failure == null
+                            ? 'HTTP ${hop.statusCode} • ${hop.domain}'
+                            : '${l10n.text(hop.failure == RedirectHop.failurePrivate ? 'hopPrivate' : 'hopUnreachable')} • ${hop.domain}',
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,

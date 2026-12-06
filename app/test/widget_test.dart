@@ -13,13 +13,13 @@ void main() {
     await tester.pumpWidget(UrlUnshortenerApp(storage: storage));
     await tester.pumpAndSettle();
 
-    expect(find.text('كاشف الروابط الذكي'), findsOneWidget);
+    expect(find.text('مدقق الروابط'), findsOneWidget);
     expect(find.text('فحص الرابط'), findsOneWidget);
 
     await tester.tap(find.text('EN'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Smart URL Unshortener'), findsOneWidget);
+    expect(find.text('SafeLink'), findsOneWidget);
     expect(find.text('Scan Link'), findsOneWidget);
   });
 

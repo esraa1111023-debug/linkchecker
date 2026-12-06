@@ -30,4 +30,20 @@ void main() {
     expect(body['status'], 'dangerous');
     expect(body['finalUrl'], contains('example.com'));
   }, timeout: const Timeout(Duration(seconds: 40)));
+
+  test('non-http link is a 400 with a clear message', () async {
+    final res = await get(
+        '/api/check?url=${Uri.encodeComponent('file:///etc/passwd')}');
+    expect(res.statusCode, 400);
+    expect(await res.readAsString(), contains('Only http'));
+  });
+
+  test('server refuses to open its own machine (SSRF)', () async {
+    final res = await get(
+        '/api/check?url=${Uri.encodeComponent('http://127.0.0.1:22/')}');
+    expect(res.statusCode, 200);
+    final body = jsonDecode(await res.readAsString());
+    expect(body['redirects'].last['failure'], 'private');
+    expect(body['status'], 'dangerous');
+  });
 }
