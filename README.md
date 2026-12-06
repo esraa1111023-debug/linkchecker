@@ -12,6 +12,9 @@ configured to build or run it.
 
 ---
 
+Guides: `docs/SafeLink-Guide.pdf` (English, full), `docs/SafeLink-Short-Guide.pdf`
+(English, 2 pages), `docs/شرح-التطبيق.pdf` and `docs/شرح-مختصر.pdf` (Arabic).
+
 ## Quick start (for testing)
 
 ### 1. Install the app
