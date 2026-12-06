@@ -81,4 +81,9 @@ void main() {
   test('an IP address is shown whole as the owner, not cut to "1.1"', () {
     expect(analyze('http://192.168.1.1/admin').expectedOwner, '192.168.1.1');
   });
+
+  test('an IP address is not called an auto-generated domain', () {
+    expect(analyze('http://192.168.100.200/').securityBullets.join(' '),
+        isNot(contains('auto-generated')));
+  });
 }

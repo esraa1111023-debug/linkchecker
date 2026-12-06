@@ -174,12 +174,10 @@ class UrlInspectorService {
     // IPv6: unspecified (::), unique local (fc00::/7), IPv4-mapped private.
     if (b.every((x) => x == 0)) return true;
     if ((b[0] & 0xfe) == 0xfc) return true;
-    final mapped = b.sublist(0, 10).every((x) => x == 0) &&
-        b[10] == 0xff &&
-        b[11] == 0xff;
+    final mapped =
+        b.sublist(0, 10).every((x) => x == 0) && b[10] == 0xff && b[11] == 0xff;
     if (mapped) {
-      return _isPrivateAddress(InternetAddress.fromRawAddress(
-          b.sublist(12),
+      return _isPrivateAddress(InternetAddress.fromRawAddress(b.sublist(12),
           type: InternetAddressType.IPv4));
     }
     return false;

@@ -215,7 +215,8 @@ class LocalAnalyzer {
       flag(10, 'Unusually many subdomains.',
           'عدد كبير غير معتاد من النطاقات الفرعية.');
     }
-    if (RegExp(r'-.*-').hasMatch(reg) || RegExp(r'\d{3,}').hasMatch(reg)) {
+    if (!isIp &&
+        (RegExp(r'-.*-').hasMatch(reg) || RegExp(r'\d{3,}').hasMatch(reg))) {
       flag(8, 'Domain name looks auto-generated (many hyphens/digits).',
           'اسم النطاق يبدو مولّدًا آليًا (شرطات أو أرقام كثيرة).');
     }
