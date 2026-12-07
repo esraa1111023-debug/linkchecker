@@ -1,0 +1,63 @@
+name: Windows build (.exe)
+on:
+  push:
+    branches: [main, windows]
+  workflow_dispatch:
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.41.4'
+          cache: true
+
+      - name: Test core
+        working-directory: core
+        run: dart pub get && dart test
+
+      - name: Test
+        run: flutter pub get; flutter test
+
+      - name: Build Windows release
+        run: flutter build windows --release
+
+      - name: Add the Visual C++ runtime next to the exe
+        # So it starts on a fresh PC that never installed the VC++ redistributable.
+        shell: pwsh
+        run: |
+          $out = "build/windows/x64/runner/Release"
+          foreach ($dll in "msvcp140.dll","vcruntime140.dll","vcruntime140_1.dll") {
+            Copy-Item "$env:WINDIR/System32/$dll" $out
+          }
+
+      - name: Portable zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force build/installer | Out-Null
+          Compress-Archive -Path "build/windows/x64/runner/Release/*" -DestinationPath "build/installer/SafeLink-Windows-portable.zip" -Force
+
+      - name: Installer (SafeLink-Setup.exe)
+        shell: pwsh
+        run: |
+          if (-not (Get-Command iscc -ErrorAction SilentlyContinue)) {
+            if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+            $env:Path += ";${env:ProgramFiles(x86)}\Inno Setup 6"
+          }
+          iscc windows/installer/setup.iss
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SafeLink-windows
+          path: |
+            app/build/installer/SafeLink-Setup.exe
+            app/build/installer/SafeLink-Windows-portable.zip
